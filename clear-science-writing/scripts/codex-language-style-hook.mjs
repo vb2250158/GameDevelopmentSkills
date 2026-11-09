@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { discoverWindowsHostIdentity } from "./lib/windows-host-discovery.mjs";
 
 async function readInput() {
   const chunks = [];
@@ -74,9 +75,7 @@ function hookOutput(eventName, additionalContext) {
 }
 
 async function validateWithManager(input, settings) {
-  const managerUrl = String(process.env.RABI_MANAGER_URL || process.env.RABI_CODEX_MANAGER_URL || "http://127.0.0.1:8790")
-    .trim()
-    .replace(/\/+$/, "");
+  const { managerBaseUrl: managerUrl } = await discoverWindowsHostIdentity();
   const styleSkillUrl = settings.activeStyleSkillUrl
     || path.dirname(path.dirname(String(settings.activeStyleData || "")));
   const state = loadFlags(input);

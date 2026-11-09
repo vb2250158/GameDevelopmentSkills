@@ -37,3 +37,5 @@ description: 撰写或改写读者易懂的说明、文章，或按用户要求�
 项目已安装 `current-language-style` 时，读取其实际目录中的 `references/runtime-settings.json`，按入口规定解析相对绑定。普通写作不要求安装这个入口。
 
 `scripts/set-codex-language-style.mjs` 和 `scripts/codex-language-style-hook.mjs` 用于明确授权的用户级配置维护，可能修改用户技能或读取用户设置。它们不由本仓库安装器自动执行，也不是写文章的前置条件。项目级绑定直接维护项目安装目录的设置，不使用用户级脚本代改。
+
+Hook 在 Stop 检查时从当前 Host 动态发现 Manager，并通过 `/meta` 核对身份与存活状态；无本机 Host 的远端环境使用启动环境已配置的 `RABIROUTE_MANAGER_URL`、`RABI_MANAGER_URL`、`RABI_CODEX_MANAGER_URL` 或 `GATEWAY_MANAGER_URL`，同样先验证 `/meta`。安装时保留 `scripts/lib/` 依赖；发现失败不回退固定端口，沿用原 Hook 行为跳过本次检查，其他 Hook 事件继续可用。

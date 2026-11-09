@@ -3,6 +3,11 @@
 import http from "node:http";
 
 const server = http.createServer((request, response) => {
+  if (request.method === "GET" && request.url === "/meta") {
+    response.writeHead(200, { "content-type": "application/json" });
+    response.end(JSON.stringify({ applicationGenerationId: "style-test-generation", managerInstanceId: "style-test-manager", health: { live: true, state: "degraded" } }));
+    return;
+  }
   if (request.method !== "POST" || request.url !== "/api/language-style/validate") {
     response.writeHead(404).end();
     return;
