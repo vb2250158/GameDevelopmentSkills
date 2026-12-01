@@ -1,4 +1,4 @@
 interface:
   display_name: "UI 设计与实施"
-  short_description: "按阶段加载通用 UI 规范，复用项目组件并验证真实交互"
-  default_prompt: "使用 $ui-design-workflow，先读取项目 UI 规范与现有组件，再按当前阶段完成设计、实现及对应验证。"
+  short_description: "UI/UX 现状与目标对照、全状态出图、静态 UX 演示与预制截图校对"
+  default_prompt: "使用 $ui-design-workflow，分析 UI/UX 或提出改法时，选用当前可用的绘图工具，在首次给方案时展示现状与目标对照图。按项目 UI 规范检查整页和各个控件的风格。规范缺失或未覆盖时，先看已有同类界面的组件和样式。绘制效果图时覆盖全部 UI 状态，多状态方案优先附静态 UX 演示 HTML。UI 预制改完后打开实际 Unity 渲染截图校对，并分别报告画面、交互和目标包验证。"

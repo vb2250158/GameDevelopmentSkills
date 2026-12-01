@@ -8,10 +8,10 @@
 
 | 阶段或问题 | 规则拥有者 | 与相邻能力的边界 |
 | --- | --- | --- |
-| 任务分流、复用与项目适配 | `ui-design-workflow` | 选择路线，不重复工程规则 |
+| UI/UX 分析与方案讨论、复用与项目适配 | [UI 设计与实施入口](../ui-design-workflow/SKILL.md) | 首次给建议时展示现状和目标对照图，再按任务进入效果图、实施或验收 |
 | 用户任务、导航、文案和说明 | `design-for-users` | 负责用户理解，不指定品牌和框架 |
 | 保存、加载、等待与恢复 | `design-responsive-interactions` | 负责连续交互，不复制数据拥有权 |
-| 操作状态与效果图覆盖 | `gameplay-screen-effect-inventory` | 决定要表达哪些状态，不规定横竖屏或生成工具 |
+| 操作状态、全状态效果图与静态体验 | `gameplay-screen-effect-inventory` | 每种可见状态都有对应画面，多状态方案优先附 [静态 UX 演示 HTML](../gameplay-screen-effect-inventory/references/static-ux-demo.md) |
 | 坐标、批注、映射和视觉比较 | `visual-annotation-effects` | 单一坐标规范及 UI/多帧参考 |
 | 空间与时序旧入口 | `spatial-annotation-effects` | 保留名称，转入视觉标注与多帧参考 |
 | 会话、未读、消息投递与导航 | `design-chat-app-experience` | 产品语义，不另造存储或重试框架 |

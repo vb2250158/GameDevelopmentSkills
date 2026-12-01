@@ -11,6 +11,7 @@
 | Prefab YAML 查看与修改 | `unity-prefab-source-editing` 技能目录 | Git、PowerShell、带 `py` 启动器的 Python 3.11、独立解析器虚拟环境 |
 | Unity 内的可视化制作与验收 | 各电脑安装团队使用的 Unity 插件与项目桥接工具 | 目标 Unity 版本、项目导入与编译正常、对应 Editor 可连接 |
 | 腾讯文档读取/更新、PM | 按任务安装对应技能 | 实际可用的腾讯文档 MCP 或技能指定接口与访问权限；更新仍需授权 |
+| GitHub PR 提交与跟进 | `github-pr-workflow` 及清单中的依赖 | Git、已鉴权的 GitHub 连接器、CLI 或网页，以及宿主的心跳或持续执行能力。CLI 从 [官网](https://cli.github.com/) 获取，跟进任务由实际宿主启动并核验 |
 | 游戏每日/周常自动化 | `run-stable-game-automation` | 实际游戏自动化客户端、证据日志、人工接管与并发控制；仅技能文件不能运行游戏 |
 | 项目专用流程 | 对应项目自己的技能与工具 | 项目文档与环境配置；私有内容不发布到公共技能仓库 |
 

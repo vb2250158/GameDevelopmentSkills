@@ -7,16 +7,24 @@
     "current-language-style": [
       "direct-evidence-language-style"
     ],
+    "github-pr-workflow": [
+      "github-submit-workflow",
+      "programming-design-review",
+      "programming-design-style",
+      "continuous-task-execution"
+    ],
     "programming-design-review": [
       "programming-design-style"
     ],
     "programming-design-style": [
-      "design-responsive-interactions"
+      "design-responsive-interactions",
+      "gameplay-design-review"
     ],
     "ai-automation-workflow": [
       "read-tencent-docs-opendoc"
     ],
     "project-progress-pm": [
+      "continuous-task-execution",
       "ai-automation-workflow",
       "read-tencent-docs-opendoc"
     ],
@@ -45,6 +53,7 @@
     ]
   },
   "optional": [
+    "gameplay-design-review",
     "design-responsive-interactions",
     "unity-prefab-source-editing",
     "read-tencent-docs-opendoc",
@@ -52,6 +61,7 @@
     "project-progress-pm",
     "github-pull-workflow",
     "github-submit-workflow",
+    "github-pr-workflow",
     "clear-science-writing",
     "ai-code-security-review",
     "run-stable-game-automation",

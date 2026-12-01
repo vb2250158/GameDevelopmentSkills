@@ -27,6 +27,8 @@ description: "在不启动或连接 Unity 时，直接读取、验证、比较�
 
 新增或删除 GameObject、Component、YAML 文档块、嵌套 Prefab 或脚本组件时，不把普通字段修改当作安全结构编辑。需要直接改结构时，先读取 [references/format-and-safety.md](references/format-and-safety.md)，建立并验证完整 `fileID` 关系。
 
+结构编辑使用 `apply-structure --manifest <JSON清单>`。清单须列出原文件 SHA256、全部原 anchor、新增和删除文档以及字段修改；默认输出完整 diff，写入仍要求 `--write --ack-source-edit`。格式、引用校验和回归入口见上述参考。
+
 ## 写入流程
 
 1. 确认目标是文本 YAML，且用户没有在 Unity 中未保存地编辑同一 Prefab。
@@ -36,6 +38,8 @@ description: "在不启动或连接 Unity 时，直接读取、验证、比较�
 5. 运行不带 `--write` 的 `set`，检查完整 unified diff。
 6. 只在用户已授权该目标修改、diff 没有无关变化时，加 `--write --ack-source-edit`。
 7. 运行 `validate`、`roundtrip` 和版本控制 diff。视觉、序列化引用或运行行为仍按项目要求在 Unity/目标包验证。
+
+UI 预制改完后，转项目 UI 入口取得当前版本的实际 Unity 渲染截图，由 Agent 打开并校对目标与关联状态。源文件校验保留为结构与引用证据，截图、实际交互和目标包结果分别报告。
 
 写入备份默认放在系统临时目录的 `unity-prefab-source-editing-backups`，不能在 `Assets` 内生成 `.bak` 文件。
 

@@ -1,0 +1,4 @@
+interface:
+  display_name: "GitHub PR 提交与跟进"
+  short_description: "调查并提交 PR，持续跟进评审、CI、冲突和维护者回复直到明确结果。"
+  default_prompt: "使用 $github-pr-workflow，围绕原目标主动调查、提交或接续 PR，以事件和心跳查漏、判断、修复、验证并跟进，吸收纠正和复盘，推进到明确结果。"

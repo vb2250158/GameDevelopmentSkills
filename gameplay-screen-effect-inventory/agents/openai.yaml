@@ -1,3 +1,4 @@
 ﻿interface:
-  display_name: "玩法画面清单与效果图张数"
-  short_description: "先列操作、状态、每屏信息与点击变化，再决定效果图张数"
+  display_name: "玩法画面清单与全状态效果图"
+  short_description: "覆盖全部 UI 状态，多状态方案优先配点击切图的静态 UX 演示"
+  default_prompt: "使用 $gameplay-screen-effect-inventory 列全 UI 状态、效果图与点击去向，多状态方案优先交付直接打开的静态 UX 演示 HTML。"

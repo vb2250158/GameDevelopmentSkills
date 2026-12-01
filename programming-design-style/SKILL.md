@@ -5,6 +5,8 @@ description: "写逻辑前使用：把工程规范用于设计、编码、修改
 
 # 编程设计风格
 
+主动服务设计要核对用户完成任务的步骤、等待、重复确认和失败恢复成本。已授权的资料补全、判断、执行与跟进由 Agent 完成。涉及人格交互时，还要评价交流的自然度、差异与反馈后的调整。
+
 ## 适用方式
 
 - **写逻辑前**：必须先读取本 Skill 及本次适用的细则，将规范作为后续设计、编码、修改和验证的约束，然后按照规范编写逻辑。规范贯穿实现过程，不是只在写前参考一下，也不是等写完才补检查。
@@ -36,9 +38,10 @@ description: "写逻辑前使用：把工程规范用于设计、编码、修改
 | 业务状态、内容扩展、配置、身份、缓存、存档或工具保存 | [数据驱动与数据归属](references/data-ownership-and-workflows.md) | 数据定义与执行能力如何分工；谁真正读写 |
 | UI、引擎组件、客户端或其他表现入口 | [逻辑与表现边界](references/logic-presentation-boundaries.md) | 既有拥有者、表现职责和真实写入链路 |
 | 用户交互、后台计算、同步、保存、加载或等待恢复 | [流畅交互与后台处理设计](../design-responsive-interactions/SKILL.md) | 优先无感、连续操作、必要等待的最小范围、真实结果与可恢复状态 |
+| 评估玩法 Bug 是否值得修，或调整游戏机制 | [玩法机制设计审查](../gameplay-design-review/SKILL.md) | 先权衡玩家权益、平衡影响及开发维护成本，决定修复后验证既有玩家路径 |
 | 编码、重构或代码规范审查 | [代码质量基线](references/code-quality-standards.md) | 项目规则、可读性、失败处理和验证 |
 | 任一逻辑改动后的收尾 | [关联审查](references/code-quality-standards.md#逻辑改动后的关联审查) | 直接与间接影响、既有调用兼容、关联行为回归及修复后复查 |
-| 按 ID 查找对象、Unity 运行时引用、海量列表/事件流或事件绑定 | [运行时查找、海量数据与事件绑定](references/runtime-lookup-large-data-and-bindings.md) | 索引维护、首屏与渐进加载、缓存边界、声明式绑定及生命周期 |
+| 软件启动与持久化缓存、窗口或场景的首屏与渐进加载、按 ID 查找对象、Unity 运行时引用、海量列表/事件流、状态通知、轮询或事件绑定 | [运行时查找、海量数据与事件绑定](references/runtime-lookup-large-data-and-bindings.md) | 启动缓存、索引与渐进加载、事件优先、轮询兜底和绑定生命周期 |
 | 替换旧逻辑、兼容、删除或归档 | [质量基线中的退役规则](references/code-quality-standards.md#新旧逻辑归档和兼容) | 当前内容可恢复性、局部与整文件退役 |
 | 关键操作、数据变动、日志、输入锁、黑屏、相机或异步锁定 | [日志记录与操作锁定](references/operation-logging-and-lock-coordination.md) | 数据源和堆栈追踪、开关分组、逐次释放 |
 

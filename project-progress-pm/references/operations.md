@@ -1,5 +1,7 @@
 # PM 状态与沟通细则
 
+涉及 Rabi 管理的消息发送、持久 Agent 正文投递或回传时，先完整读取 [消息投递工作流](../../continuous-task-execution/references/rabi-message-delivery.md)。Rabi 可用时统一走 Rabi；本页直连 NapCat 示例只适用于不受 Rabi 管理的独立安装，或已核实 Rabi 故障、原消息未生效且授权有效的旁路。编码示例不能改变通道选择，真实回执不能以本地记录替代。
+
 按本次任务选择下方章节；不默认加载全表、完整聊天历史或全部归档。本文件的表格维护流程适用于腾讯文档是项目事实真源的情形；项目另有权威计划系统时，按其合同处理，不能直接套用下方表格状态规则。表头与状态为示例，必须核对实际字段。协作 Agent 仅在委派可用且获准时采用，否则由当前 Agent 完成同一动作。外部发送与写表分别遵从当前用户授权。
 
 ## PM 推进执行清单
@@ -267,7 +269,7 @@ node "<read-tencent-docs-opendoc目录>\scripts\tencent-docs-mcp.mjs" call-tool 
 - @ 某人使用：`[CQ:at,qq=<qq号>]`，多个 @ 就连续写多个 CQ 码。
 - 纯文本不要写成“@某某”来假装 @；需要真实提醒就必须用 CQ 码。
 - 发送 JSON 时 `auto_escape=false`，否则 CQ 码会被当作普通文本。
-- 当前 Codex 环境里，主动发送 QQ 私聊/群聊优先使用 Node `fetch` 调 NapCat HTTP。短英文 / 纯 CQ 码可用 one-liner；包含中文、长文本、换行或多个 CQ 码时，默认创建一个临时 Node 脚本发送，不要把中文直接放进 PowerShell 命令行。临时脚本必须满足下面之一：脚本源文件全 ASCII，中文用 `\uXXXX` Unicode escape 拼出；或脚本只读取一个已确认 UTF-8 的 JSON / txt 文件作为消息内容。
+- 当前 Codex 环境里，仅在独立安装或已满足故障旁路条件时，使用 Node `fetch` 调 NapCat HTTP。短英文 / 纯 CQ 码可用 one-liner；包含中文、长文本、换行或多个 CQ 码时，默认创建一个临时 Node 脚本发送，不要把中文直接放进 PowerShell 命令行。临时脚本必须满足下面之一：脚本源文件全 ASCII，中文用 `\uXXXX` Unicode escape 拼出；或脚本只读取一个已确认 UTF-8 的 JSON / txt 文件作为消息内容。
   ```javascript
   const message = "[CQ:reply,id=<message_id>][CQ:at,qq=<qq_id>] \u91cd\u53d1\u4e00\u4e0b\uff1aRow509 ...";
   const res = await fetch("http://127.0.0.1:<napcat-http-port>/send_group_msg", {

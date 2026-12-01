@@ -43,7 +43,30 @@ m_Modification.m_Modifications[2].propertyPath
 5. 写后 `validate` 没有重复 anchor 或缺失本地引用。
 6. 项目要求的 Unity 导入、编译和入口验证仍会执行。
 
-当前 CLI 只提供字段级写入。新增或删除完整 YAML 文档块需要先扩展下游库或 CLI，并增加覆盖该关系的测试。
+普通 `set` 只提供字段级写入。新增或删除完整 YAML 文档块使用已扩展并有关系回归的 `apply-structure`，不手拼 YAML 绕过检查。
+
+## 结构清单入口
+
+JSON 清单包含以下字段：
+
+- `expectedSha256`：刚读取的原文件哈希；不一致时拒绝写入。
+- `expectedAnchors`：原文件全部 anchor，按源文件顺序列出，使用字符串。
+- `removeAnchors`：确实要删除的已有文档 anchor；不能重复或引用不存在的文档。
+- `edits`：已有字段修改，每项为 `anchor`、`field`、`value`；字段路径与 `set` 相同，不能隐式创建字段。
+- `addDocuments`：新增文档，每项为 `anchor`、`classId`、`className`、`fields`，可附 `extraAnchorData: "stripped"`。字段值使用 JSON 数据，不接收原始 YAML 文档片段。
+
+新增支持 `GameObject/1`、`Transform/4`、`RectTransform/224`、`MonoBehaviour/114`、`PrefabInstance/1001`、`CanvasRenderer/222` 和 `Canvas/223`；类型编号不匹配时拒绝。引用及向量映射按 Unity 的行内格式输出。
+
+先运行 dry-run，确认全部保留、新增、删除 anchor 及 unified diff；再对同一份清单增加写入参数：
+
+```powershell
+& $tool apply-structure "C:\Path\To\Foo.prefab" --manifest "C:\Path\To\structure.json"
+& $tool apply-structure "C:\Path\To\Foo.prefab" --manifest "C:\Path\To\structure.json" --write --ack-source-edit
+```
+
+入口要求原文件无损往返，检查所有本地引用、GameObject/组件双向归属、Transform父子关系、PrefabInstance来源及 stripped对象身份。输出文件先重新解析并再次检查引用与字节往返；写入使用原文件快照、原子替换和完整字节回读，回读不一致时恢复快照。写后仍须核验外部 GUID 指向的实际资源、Unity 导入、编译和运行，源文件校验不能替代这些证据。
+
+使用已安装 parser 环境运行 `scripts/test_unity_prefab_structure.py`；回归覆盖嵌套实例、stripped组件、新增/删除文档、双向引用、悬空引用、重复anchor、源文件变更和写入确认。
 
 ## 下游维护
 

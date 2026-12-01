@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "language": "zh",
   "profileVersion": "2026-08-13-v3",
-  "evidencePolicy": "用户明确接受、否决和修订的结果可以形成规则；未经确认的模型输出不能自证规则。",
+  "evidencePolicy": "依据用户明确接受、否决和修订的结果形成规则。",
   "corpus": {
     "measurementStatus": "not_measured",
     "targetUnits": null,
@@ -35,7 +35,7 @@
         "下一动作"
       ],
       "variation": [
-        "按真实状态选择，不为完整感补造排除项"
+        "按真实状态选择，直接说明覆盖范围与待办"
       ],
       "status": "active",
       "measurementStatus": "not_measured",
@@ -51,7 +51,7 @@
       "patternId": "direct-answer-only",
       "group": "short_answer",
       "name": "答案足够时立即停止",
-      "template": "没有。",
+      "template": "待完成。",
       "relation": "用户只问状态时，只回答该状态。",
       "frequency": null,
       "position": {
@@ -71,7 +71,7 @@
       "group": "state_reporting",
       "name": "直接陈述实际状态",
       "template": "对象 + 实际状态",
-      "relation": "写是什么，不主动写不是什么。",
+      "relation": "直接说明实际状态与下一步。",
       "frequency": null,
       "position": {
         "preferred": "opening"
@@ -241,7 +241,7 @@
     ]
   },
   "limitations": [
-    "没有目标语料统计时，不得把规则写成统计结论。",
+    "统计结论使用实际测量结果，待测项目保留 not_measured。",
     "语义完整性和每段是否确有新信息仍需生成阶段判断；Hook 只报告能够确定的错误。"
   ],
   "targetParameterPolicy": {
