@@ -17,9 +17,15 @@ $uiRequired = @('ui-design-workflow', 'design-for-users', 'design-responsive-int
 $expected = @('current-language-style', 'direct-evidence-language-style', 'continuous-task-execution', 'programming-design-style', 'programming-design-review', 'gameplay-design-review') + $uiRequired
 Assert-True ($first.Applied -and $first.AddedOrPlanned -gt 0 -and -not (Compare-Object $expected $first.Skills)) 'Core installation with design dependencies failed.'
 $installed = Join-Path $fixture '.agents/skills'
+$utf8 = [Text.UTF8Encoding]::new($false, $true)
+foreach ($name in $first.Skills) {
+    # Get-Content 会跳过 BOM。技能加载器要求首行分隔符从文件第一个字节开始。
+    $body = $utf8.GetString([IO.File]::ReadAllBytes("$installed/$name/SKILL.md"))
+    Assert-True ($body -match '\A---\r?\n([\s\S]+?)\r?\n---(?:\r?\n|$)') "Invalid frontmatter at byte zero: $name"
+    $header = $Matches[1]
+    Assert-True ($header -match "(?m)^name: $([regex]::Escape($name))\s*$") "Installed skill name mismatch: $name"
+}
 foreach ($name in $uiRequired) {
-    $body = Get-Content -LiteralPath "$installed/$name/SKILL.md" -Raw -Encoding utf8
-    Assert-True ($body -match "(?m)^name: $([regex]::Escape($name))\s*$") "Installed skill name mismatch: $name"
     $metadata = Get-Content -LiteralPath "$installed/$name/agents/openai.yaml" -Raw -Encoding utf8
     Assert-True ($metadata.Contains('$' + $name)) "Missing invocation in UI metadata: $name"
 }

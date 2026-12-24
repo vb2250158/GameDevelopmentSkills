@@ -1,4 +1,4 @@
-﻿---
+---
 name: gameplay-screen-effect-inventory
 description: 规划、制作或评审功能效果图时使用。按本次范围列出可见 UI 状态、信息主次和反馈时机。完整效果图逐状态覆盖，多状态方案优先交付点击热区切换原图的静态 UX 演示 HTML。
 ---
