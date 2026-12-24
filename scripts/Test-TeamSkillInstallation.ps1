@@ -13,7 +13,24 @@ function Assert-True([bool]$Condition, [string]$Message) {
 $preview = & $installer -ProjectPath $fixture | ConvertFrom-Json
 Assert-True (-not $preview.Applied -and -not (Test-Path -LiteralPath (Join-Path $fixture '.agents'))) 'Preview wrote files.'
 $first = & $installer -ProjectPath $fixture -Apply | ConvertFrom-Json
-Assert-True ($first.Applied -and $first.AddedOrPlanned -gt 0 -and $first.Skills.Count -eq 7) 'Core installation with design dependencies failed.'
+$uiRequired = @('ui-design-workflow', 'design-for-users', 'design-responsive-interactions', 'gameplay-screen-effect-inventory', 'visual-annotation-effects', 'spatial-annotation-effects', 'design-chat-app-experience', 'avalonia-ui-design')
+$expected = @('current-language-style', 'direct-evidence-language-style', 'continuous-task-execution', 'programming-design-style', 'programming-design-review', 'gameplay-design-review') + $uiRequired
+Assert-True ($first.Applied -and $first.AddedOrPlanned -gt 0 -and -not (Compare-Object $expected $first.Skills)) 'Core installation with design dependencies failed.'
+$installed = Join-Path $fixture '.agents/skills'
+foreach ($name in $uiRequired) {
+    $body = Get-Content -LiteralPath "$installed/$name/SKILL.md" -Raw -Encoding utf8
+    Assert-True ($body -match "(?m)^name: $([regex]::Escape($name))\s*$") "Installed skill name mismatch: $name"
+    $metadata = Get-Content -LiteralPath "$installed/$name/agents/openai.yaml" -Raw -Encoding utf8
+    Assert-True ($metadata.Contains('$' + $name)) "Missing invocation in UI metadata: $name"
+}
+foreach ($name in @('programming-design-style', 'programming-design-review', 'gameplay-design-review')) {
+    $body = Get-Content -LiteralPath "$installed/$name/SKILL.md" -Raw -Encoding utf8
+    Assert-True ($body.Contains('(../ui-design-workflow/SKILL.md)')) "Missing route from $name to UI workflow"
+}
+foreach ($path in @('design-for-users/references/ui-decisions.md', 'ui-design-workflow/references/feature-checks.md', 'design-chat-app-experience/references/progress.md')) {
+    $sourceFile = Join-Path (Split-Path -Parent $PSScriptRoot) $path
+    Assert-True ((Get-FileHash -LiteralPath "$installed/$path").Hash -eq (Get-FileHash -LiteralPath $sourceFile).Hash) "UI reference missing or different: $path"
+}
 $gameplayDependency = Join-Path $fixture '.agents/skills/gameplay-design-review/SKILL.md'
 Assert-True (Test-Path -LiteralPath $gameplayDependency -PathType Leaf) 'Gameplay design review dependency was not installed.'
 $designDependency = Join-Path $fixture '.agents/skills/design-responsive-interactions/SKILL.md'
@@ -27,7 +44,7 @@ Assert-True (Test-Path -LiteralPath (Join-Path $bindingRoot $binding.activeStyle
 $optional = & $installer -ProjectPath $fixture -Include project-progress-pm -Apply | ConvertFrom-Json
 Assert-True ('ai-automation-workflow' -in $optional.Skills -and 'read-tencent-docs-opendoc' -in $optional.Skills) 'Optional dependencies were omitted.'
 $ui = & $installer -ProjectPath $fixture -Include ui-design-workflow -Apply | ConvertFrom-Json
-$uiRequired = @('ui-design-workflow', 'design-for-users', 'gameplay-screen-effect-inventory', 'visual-annotation-effects', 'spatial-annotation-effects', 'design-chat-app-experience', 'avalonia-ui-design')
+Assert-True ($ui.AddedOrPlanned -eq 0) 'Explicit UI request should reuse the default installation.'
 Assert-True (@($uiRequired | Where-Object { $_ -notin $ui.Skills }).Count -eq 0) 'UI workflow dependencies were omitted.'
 Assert-True (Test-Path -LiteralPath (Join-Path $fixture '.agents/skills/visual-annotation-effects/references/motion-annotation.md') -PathType Leaf) 'Spatial route lost its shared reference.'
 $uiAgain = & $installer -ProjectPath $fixture -Include ui-design-workflow -Apply | ConvertFrom-Json

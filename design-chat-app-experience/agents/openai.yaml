@@ -1,4 +1,4 @@
 interface:
   display_name: "聊天产品体验"
-  short_description: "围绕稳定会话设计列表、未读、投递、通知与恢复"
-  default_prompt: "使用 $design-chat-app-experience，核对会话身份和数据拥有者，再完成导航、消息状态及恢复体验。"
+  short_description: "围绕会话组织正文、进展、未读、投递、通知与恢复"
+  default_prompt: "使用 $design-chat-app-experience，核对会话身份、消息归属和真实投递状态，分清进展与结果，验证摘要、未读、通知、阅读位置和恢复。"

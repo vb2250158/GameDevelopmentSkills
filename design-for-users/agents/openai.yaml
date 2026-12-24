@@ -1,4 +1,4 @@
 interface:
   display_name: "面向用户设计"
-  short_description: "按用户任务组织界面、文案、导航和使用说明"
-  default_prompt: "使用 $design-for-users，核对读者、目标、下一步和失败恢复，整理当前界面或文档。"
+  short_description: "按当前决定取舍信息，安排图文、操作、导航和使用说明"
+  default_prompt: "使用 $design-for-users，核对读者、目标和下一步。界面逐项决定信息出现与收起的时机，删重复、留关键线索和美术特色，验证可发现性与失败恢复。"

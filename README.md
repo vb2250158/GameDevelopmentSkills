@@ -37,11 +37,11 @@
 
 ## UI 设计与交互
 
-项目先读取自身 UI 入口，再由通用流程选择本次能力。品牌、颜色、组件、资源路径和具体工具配置保存在项目；外部技能按 [分工与安装说明](docs/ui-skill-map.md) 获取。
+新增功能、改玩法或修故障时，先看是否会改变用户看到的内容、能做的操作或收到的反馈。涉及任一项就先核对项目规范和正式组件，按 [UI 设计与实施入口](ui-design-workflow/SKILL.md) 完成对应设计和验收。品牌、颜色、组件和工具配置保存在项目。参见 [技能分工与实例](docs/ui-skill-map.md)。
 
 | Skill | 用途 |
 | --- | --- |
-| [`ui-design-workflow`](ui-design-workflow/) | 通用入口：复用、阶段分流、设计交接、Unity UI 实施与验收。 |
+| [`ui-design-workflow`](ui-design-workflow/) | 核心入口。按功能判断界面影响，安排信息、操作、表现与最终画面验收。 |
 | [`design-for-users`](design-for-users/) | 用户任务、导航、文案与使用说明。 |
 | [`gameplay-screen-effect-inventory`](gameplay-screen-effect-inventory/) | 先列操作和状态、每屏信息及点击变化，再决定效果图张数。 |
 | [`visual-annotation-effects`](visual-annotation-effects/) | 统一坐标、批注预览、UI 映射和视觉验证。 |

@@ -81,6 +81,8 @@ pwsh -NoProfile -File .\scripts\Install-TeamSkills.ps1 -ProjectPath "D:\Projects
 
 已有此仓库时检查 `git status --short` 和远端差异后更新，不重复克隆或覆盖目录。安装会向 `.agents/skills/` 添加文件；项目用 SVN 时按项目流程检查并提交这些精确路径。脚本不修改 `Assets`、`AGENTS.md`、账号配置或已存在的不同内容。
 
-基础清单见 [team-skills.json](../team-skills.json)：安装语言入口及其绑定风格、持续执行、编程设计与设计巡检，共五个技能。设计规范与巡检、语言入口与风格分别保持同级。
+基础清单见 [team-skills.json](../team-skills.json)。默认安装语言入口与绑定风格、持续执行、编程设计、设计巡检和 UI 工作流，连同所需依赖保持同级。旧版显式指定 `-Include ui-design-workflow` 仍可使用。只安装文件，按任务读取。
+
+已有项目更新时，在项目入口合并 [加载模板](../templates/shared-game-development/SKILL.md) 的功能判断。用户没有提 UI，功能改变可见内容、操作或反馈时也读 `ui-design-workflow`。已通过编程设计与巡检进入的任务会在对应技能中再次遇到这个判断，同版本正文复用一次。
 
 美术需要查看 Prefab 源文件时，可在安装命令末尾增加 `-Include unity-prefab-source-editing`；该技能的 Python 依赖另按[依赖说明](dependencies.md)安装。其它可选技能按实际任务安装，不把 PM、外部发送、发布或安全审查流程变成每次改图的前置条件。

@@ -38,6 +38,9 @@
       "design-chat-app-experience",
       "avalonia-ui-design"
     ],
+    "gameplay-screen-effect-inventory": [
+      "design-for-users"
+    ],
     "spatial-annotation-effects": [
       "visual-annotation-effects"
     ],
@@ -67,7 +70,6 @@
     "run-stable-game-automation",
     "agent-instruction-maintenance",
     "gameplay-screen-effect-inventory",
-    "ui-design-workflow",
     "design-for-users",
     "visual-annotation-effects",
     "spatial-annotation-effects",
@@ -79,6 +81,7 @@
     "direct-evidence-language-style",
     "continuous-task-execution",
     "programming-design-style",
-    "programming-design-review"
+    "programming-design-review",
+    "ui-design-workflow"
   ]
 }

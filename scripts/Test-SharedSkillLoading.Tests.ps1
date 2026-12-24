@@ -23,11 +23,15 @@ try {
     $env:GAME_DEVELOPMENT_SKILLS_ROOT = $null
     $null = New-Item -ItemType Directory -Path "$project/.agents/skills/shared-game-development", "$project/.github", $shared -Force
     Copy-Item -LiteralPath "$source/templates/shared-skills.json" -Destination "$project/.agents/shared-skills.json"
-    foreach ($entry in @('AGENTS.md', '.github/copilot-instructions.md', '.agents/skills/shared-game-development/SKILL.md')) {
+    foreach ($entry in @('AGENTS.md', '.github/copilot-instructions.md')) {
         Set-Content -LiteralPath (Join-Path $project $entry) -Value '# Synthetic project entry' -Encoding utf8
     }
+    $loader = Join-Path $project '.agents/skills/shared-game-development/SKILL.md'
+    Copy-Item -LiteralPath "$source/templates/shared-game-development/SKILL.md" -Destination $loader
     Copy-Item -LiteralPath "$source/team-skills.json" -Destination "$shared/team-skills.json"
     $manifest = Get-Content -LiteralPath "$shared/team-skills.json" -Raw | ConvertFrom-Json
+    Check ('ui-design-workflow' -in $manifest.core -and 'ui-design-workflow' -notin $manifest.optional) 'Feature UI route is present exactly in core'
+    Check ((Get-Content -LiteralPath $loader -Raw -Encoding utf8).Contains('`ui-design-workflow`')) 'Project loader routes UI changes'
     foreach ($name in @($manifest.core) + @($manifest.optional)) {
         $null = New-Item -ItemType Directory -Path "$shared/$name" -Force
         Set-Content -LiteralPath "$shared/$name/SKILL.md" -Value '# Synthetic skill' -Encoding utf8
