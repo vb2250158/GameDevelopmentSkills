@@ -20,6 +20,7 @@
 | [`direct-evidence-language-style`](direct-evidence-language-style/) | 用简短、具体的中文解释结果、证据和剩余事项。 |
 | [`continuous-task-execution`](continuous-task-execution/) | 推进多步任务、处理失败并按实际验收结果收尾；不安装全局 Hook。 |
 | [`unity-prefab-source-editing`](unity-prefab-source-editing/) | 查看、比较和小范围修改 Unity 文本 Prefab；另需安装 Python 解析工具。 |
+| [`unity-background-qa`](unity-background-qa/SKILL.md) | 在独立 Windows 桌面测试 Unity 2022.3 的 uGUI 界面，按计划操作、截图和断言，不占用用户键鼠。 |
 | [`read-tencent-docs-opendoc`](read-tencent-docs-opendoc/) | 读取、搜索腾讯文档 opendoc 数据，并在明确授权时通过腾讯文档 MCP 修改在线表格。 |
 | [`ai-automation-workflow`](ai-automation-workflow/) | 从腾讯文档任务清单拉取待处理项，整理本地任务包，分析方案，回填方案并推进已确认修复。 |
 | [`project-progress-pm`](project-progress-pm/) | 基于腾讯文档项目进度表做 PM 巡检，维护状态批注，拆分待实现 / 待验收 / 待确认队列并推进闭环。 |

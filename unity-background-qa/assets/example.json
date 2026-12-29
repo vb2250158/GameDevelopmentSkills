@@ -1,0 +1,36 @@
+{
+  "scene": "Assets/Settings.unity",
+  "width": 1600,
+  "height": 900,
+  "steps": [
+    {
+      "op": "wait",
+      "target": "Settings/Audio/Label",
+      "state": "text",
+      "text": "Music ON"
+    },
+    {
+      "op": "map",
+      "name": "controls"
+    },
+    {
+      "op": "shot",
+      "name": "on"
+    },
+    {
+      "op": "click",
+      "target": "Settings/Audio"
+    },
+    {
+      "op": "wait",
+      "target": "Settings/Audio/Label",
+      "state": "text",
+      "text": "Music OFF",
+      "timeout": 5
+    },
+    {
+      "op": "shot",
+      "name": "off"
+    }
+  ]
+}

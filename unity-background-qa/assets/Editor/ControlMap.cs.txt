@@ -1,0 +1,66 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace BackgroundQA
+{
+    // Export candidate selectors, never text values, events or component data.
+    internal static class ControlMap
+    {
+        [Serializable]
+        sealed class Node
+        {
+            public string path, kind;
+            public bool interactable, centerOnScreen;
+            public int x, y;
+        }
+
+        [Serializable]
+        sealed class Snapshot
+        {
+            public int width = Screen.width, height = Screen.height;
+            public string module;
+            public List<Node> nodes = new List<Node>();
+        }
+
+        static string Hierarchy(Transform child)
+        {
+            var names = new Stack<string>();
+            for (var part = child; part; part = part.parent) names.Push(part.name);
+            return string.Join("/", names);
+        }
+
+        internal static void Write(string file)
+        {
+            var snapshot = new Snapshot();
+            var es = EventSystem.current;
+            snapshot.module = es && es.currentInputModule ? es.currentInputModule.GetType().Name : "";
+            foreach (var rect in UnityEngine.Object.FindObjectsOfType<RectTransform>())
+            {
+                if (!rect.gameObject.scene.isLoaded || !rect.gameObject.activeInHierarchy) continue;
+                var canvas = rect.GetComponentInParent<Canvas>()?.rootCanvas;
+                if (!canvas || !canvas.isActiveAndEnabled || canvas.targetDisplay != 0) continue;
+                var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+                if (canvas.renderMode != RenderMode.ScreenSpaceOverlay && !camera) continue;
+                var control = rect.GetComponent<Selectable>();
+                var graphic = rect.GetComponent<Graphic>();
+                if (!control && !graphic && rect.GetComponent<IPointerClickHandler>() == null) continue;
+                var pt = RectTransformUtility.WorldToScreenPoint(camera, rect.TransformPoint(rect.rect.center));
+                var node = new Node {
+                    path = Hierarchy(rect),
+                    kind = control ? control.GetType().Name : graphic ? graphic.GetType().Name : "IPointerClickHandler",
+                    interactable = control && control.isActiveAndEnabled && control.IsInteractable(),
+                    x = Mathf.RoundToInt(pt.x), y = Mathf.RoundToInt(pt.y)
+                };
+                node.centerOnScreen = node.x >= 0 && node.y >= 0 && node.x < Screen.width && node.y < Screen.height;
+                snapshot.nodes.Add(node);
+            }
+            if (snapshot.nodes.Count == 0) throw new InvalidOperationException("没有可列出的活动 uGUI 控件");
+            snapshot.nodes.Sort((a, b) => string.CompareOrdinal(a.path, b.path));
+            File.WriteAllText(file, JsonUtility.ToJson(snapshot, true));
+        }
+    }
+}

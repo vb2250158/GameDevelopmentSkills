@@ -1,0 +1,84 @@
+#if UNITY_EDITOR
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace BackgroundQA
+{
+    // This fixture exists only in the generated sample. An actual scene never
+    // receives fixture objects, forced input callbacks or hidden UI activation.
+    public sealed class DemoPanel : MonoBehaviour, IPointerClickHandler, IScrollHandler, IDragHandler
+    {
+        static GameObject Box(Transform parent, string name, float x, float y, float w, float h, Color color)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            var rect = (RectTransform)go.transform;
+            rect.SetParent(parent, false);
+            rect.anchoredPosition = new Vector2(x, y);
+            rect.sizeDelta = new Vector2(w, h);
+            go.GetComponent<Image>().color = color;
+            return go;
+        }
+
+        static void Label(GameObject owner, string label)
+        {
+            var go = new GameObject("Caption", typeof(RectTransform), typeof(Text));
+            var rect = (RectTransform)go.transform;
+            rect.SetParent(owner.transform, false);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.sizeDelta = Vector2.zero;
+            var text = go.GetComponent<Text>();
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.text = label;
+            text.fontSize = 22;
+            text.alignment = TextAnchor.MiddleCenter;
+            text.raycastTarget = false;
+        }
+
+        public static void Build()
+        {
+            var camera = new GameObject("Camera", typeof(Camera)).GetComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Color.black;
+            new GameObject("Input", typeof(EventSystem), typeof(StandaloneInputModule));
+            var canvas = new GameObject("Panel", typeof(Canvas), typeof(GraphicRaycaster));
+            canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            var dark = new Color32(20, 31, 50, 255);
+            Box(canvas.transform, "Surface", 0, 0, 9000, 9000, dark);
+            Label(Box(canvas.transform, "Title", 0, 132, 520, 48, dark), "UNITY   /   BACKGROUND QA");
+            var target = Box(canvas.transform, "Action", 0, 45, 440, 76, new Color32(34, 87, 167, 255));
+            Label(target, "Click   /   Scroll   /   Drag   /   Space");
+            target.AddComponent<Button>();
+            target.AddComponent<DemoPanel>();
+            string[] labels = {"Left", "Right", "Wheel", "Key", "Drag"};
+            for (int i = 0; i < labels.Length; i++)
+            {
+                var slot = Box(canvas.transform, "Slot" + i, (i-2)*90, -58, 80, 62, new Color32(50, 65, 85, 255));
+                Label(slot, labels[i]);
+                var mark = Box(canvas.transform, labels[i], (i-2)*90, -100, 80, 8, new Color32(53, 220, 168, 255));
+                mark.SetActive(false);
+            }
+        }
+
+        void Awake() => GetComponent<Button>().onClick.AddListener(() => Mark("Left"));
+        void Mark(string name) => transform.parent.Find(name).gameObject.SetActive(true);
+        public void OnPointerClick(PointerEventData item)
+        {
+            if (item.button == PointerEventData.InputButton.Right) Mark("Right");
+        }
+        public void OnScroll(PointerEventData item)
+        {
+            if (item.scrollDelta.y < 0) Mark("Wheel");
+        }
+        public void OnDrag(PointerEventData item)
+        {
+            if (Mathf.Abs(item.position.x - item.pressPosition.x) >= 30) Mark("Drag");
+        }
+        void Update()
+        {
+            if (Input.GetKeyDown(KeyCode.Space)) Mark("Key");
+        }
+    }
+}
+#endif

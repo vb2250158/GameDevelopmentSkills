@@ -1,0 +1,209 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace BackgroundQA
+{
+    internal static class Actions
+    {
+        static int buttons;
+        static QaInput input;
+        static StandaloneInputModule owner;
+
+        static void Require(bool value, string message)
+        {
+            if (!value) throw new InvalidOperationException(message);
+        }
+
+        static Transform Find(string path)
+        {
+            var parts = path.Split('/');
+            var candidates = Resources.FindObjectsOfTypeAll<Transform>()
+                .Where(t => !t.parent && t.name == parts[0] && t.gameObject.scene.isLoaded
+                            && !EditorUtility.IsPersistent(t)).ToArray();
+            Require(candidates.Length < 2, "重复根节点 " + parts[0]);
+            if (candidates.Length == 0) return null;
+            var target = candidates[0];
+            for (int i = 1; i < parts.Length; i++)
+            {
+                Transform match = null;
+                foreach (Transform child in target)
+                {
+                    if (child.name != parts[i]) continue;
+                    Require(!match, "重复子节点 " + parts[i]);
+                    match = child;
+                }
+                if (!match) return null;
+                target = match;
+            }
+            return target;
+        }
+
+        static bool Matches(Step step)
+        {
+            var t = Find(step.target);
+            if (!t) return false;
+            if (step.state == "inactive") return !t.gameObject.activeInHierarchy;
+            if (!t.gameObject.activeInHierarchy) return false;
+            if (step.state == "active") return true;
+            if (step.state == "enabled")
+            {
+                var selectable = t.GetComponent<Selectable>();
+                return selectable && selectable.isActiveAndEnabled && selectable.IsInteractable();
+            }
+            if (step.state == "text")
+            {
+                var text = t.GetComponent<Text>();
+                if (text) return text.text == step.text;
+                var tmp = t.GetComponent("TextMeshProUGUI");
+                return tmp && (string)tmp.GetType().GetProperty("text").GetValue(tmp) == step.text;
+            }
+            throw new InvalidOperationException("未知断言 " + step.state);
+        }
+
+        static void Attach()
+        {
+            var es = EventSystem.current;
+            Require(es && es.currentInputModule is StandaloneInputModule, "需要工作中的 StandaloneInputModule");
+            var next = (StandaloneInputModule)es.currentInputModule;
+            Require(!next.inputOverride || next.inputOverride == input, "已有其它输入适配器");
+            if (next != owner)
+            {
+                Require(buttons == 0, "按下期间输入模块被替换");
+                if (owner && owner.inputOverride == input) owner.inputOverride = null;
+                if (input) UnityEngine.Object.Destroy(input);
+                owner = next;
+                input = owner.gameObject.AddComponent<QaInput>();
+                owner.inputOverride = input;
+            }
+            Require(input && input.isActiveAndEnabled && owner.inputOverride == input, "输入适配器已失效");
+        }
+
+        static Vector2 TargetPoint(Step step)
+        {
+            var target = Find(step.target) as RectTransform;
+            Require(target && target.gameObject.activeInHierarchy, "目标缺失或未激活 " + step.target);
+            var canvas = target.GetComponentInParent<Canvas>()?.rootCanvas;
+            Require(canvas, "目标不在 Canvas 中");
+            Require(canvas.targetDisplay == 0, "仅支持主显示器上的 Canvas");
+            var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            Require(canvas.renderMode == RenderMode.ScreenSpaceOverlay || camera, "Canvas 未指定相机");
+            Vector2 point = step.absolute ? new Vector2(step.x, step.y)
+                : RectTransformUtility.WorldToScreenPoint(camera, target.TransformPoint(target.rect.center));
+            Require(point.x >= 0 && point.x < Screen.width && point.y >= 0 && point.y < Screen.height,
+                    "目标在画面之外 " + point);
+            Hit(target, point);
+            return point;
+        }
+
+        static void Hit(Transform target, Vector2 point)
+        {
+            var es = EventSystem.current;
+            var hits = new List<RaycastResult>();
+            es.RaycastAll(new PointerEventData(es) {position=point}, hits);
+            Require(target && hits.Count > 0 && hits[0].gameObject.transform.IsChildOf(target),
+                    "射线首个命中与目标不符 " + (hits.Count == 0 ? "无命中" : hits[0].gameObject.name));
+        }
+
+        static KeyCode Key(Step step)
+        {
+            if (step.vk >= 48 && step.vk <= 57) return (KeyCode)step.vk;
+            return (KeyCode)Enum.Parse(typeof(KeyCode), step.key);
+        }
+
+        public static IEnumerator Execute(Step step, PrivateView view, string folder, int number)
+        {
+            if (step.op == "wait")
+            {
+                while (!Matches(step)) yield return null;
+                Runner.Log("状态已匹配 " + step.state);
+                yield break;
+            }
+            if (step.op == "pause")
+            {
+                double end = EditorApplication.timeSinceStartup + step.ms / 1000.0;
+                while (EditorApplication.timeSinceStartup < end) yield return null;
+                yield break;
+            }
+            if (step.op == "map")
+            {
+                string file = number.ToString("D3") + "-" + step.name + ".controls.json";
+                ControlMap.Write(Path.Combine(folder, file));
+                Runner.Log(file);
+                yield break;
+            }
+            if (step.op == "shot")
+            {
+                double ready = EditorApplication.timeSinceStartup + 0.25;
+                do { yield return null; } while (EditorApplication.timeSinceStartup < ready || ShaderUtil.anythingCompiling);
+                var file = number.ToString("D3") + "-" + step.name + ".png";
+                File.WriteAllBytes(Path.Combine(folder, file), view.Screenshot());
+                Runner.Log(file);
+                yield break;
+            }
+            Attach();
+            yield return null;
+            if (step.op == "key")
+            {
+                QaInput.Expected = Key(step);
+                int pressed = QaInput.KeyPresses, released = QaInput.KeyReleases;
+                view.Key(step.vk, true);
+                while (QaInput.KeyPresses == pressed) yield return null;
+                view.Key(step.vk, false);
+                while (QaInput.KeyReleases == released) yield return null;
+                QaInput.Expected = KeyCode.None;
+                yield break;
+            }
+            var point = TargetPoint(step);
+            int moves = view.Moves;
+            Runner.Log("请求移动 " + point);
+            if (moves == 0 || Vector2.Distance(view.Pointer, point) > view.PixelTolerance)
+            {
+                // The first WM_MOUSEMOVE can be consumed as a window-enter event.
+                view.Mouse(0x0200, point, buttons);
+                double limit = EditorApplication.timeSinceStartup + 0.3;
+                while (moves == view.Moves && EditorApplication.timeSinceStartup < limit) yield return null;
+                if (moves == view.Moves && buttons == 0) view.Mouse(0x0200, point, buttons);
+                while (moves == view.Moves) yield return null;
+            }
+            yield return null;
+            Runner.Log("收到位置 " + view.Pointer);
+            Require(Vector2.Distance(view.Pointer, point) <= view.PixelTolerance, "Game View 坐标偏差过大");
+            Hit(Find(step.target), view.Pointer);
+            if (step.op == "move") yield break;
+            if (step.op == "wheel")
+            {
+                int wheels = view.Wheels, reads = QaInput.WheelReads;
+                view.Mouse(0x020A, point, buttons, step.ticks);
+                while (view.Wheels == wheels || QaInput.WheelReads == reads) yield return null;
+                Require(view.WheelY * step.ticks > 0, "滚动方向错误");
+                yield break;
+            }
+            Require(step.op == "click" || step.op == "down" || step.op == "up", "未知输入");
+            int index = step.button == "right" ? 1 : 0;
+            QaInput.Button = index;
+            if (step.op != "up")
+            {
+                int observed = view.Downs, pressed = QaInput.ButtonPresses;
+                buttons = 1 << index;
+                view.Mouse(index == 0 ? 0x0201u : 0x0204u, point, buttons);
+                while (view.Downs == observed || QaInput.ButtonPresses == pressed) yield return null;
+                Runner.Log("按下 " + step.button);
+                if (step.op == "down") yield break;
+                yield return null;
+                Hit(Find(step.target), view.Pointer);
+            }
+            int ups = view.Ups, releasedButton = QaInput.ButtonReleases;
+            buttons = 0;
+            view.Mouse(index == 0 ? 0x0202u : 0x0205u, point, buttons);
+            while (view.Ups == ups || QaInput.ButtonReleases == releasedButton) yield return null;
+            Runner.Log("释放 " + step.button);
+        }
+    }
+}

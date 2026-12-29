@@ -1,0 +1,37 @@
+#if UNITY_EDITOR
+using UnityEngine;
+using UnityEngine.EventSystems;
+
+namespace BackgroundQA
+{
+    // The legacy module still reads button edges from Unity. Only the position
+    // actually received by Game View and missing wheel deltas are bridged.
+    [DefaultExecutionOrder(-20000)]
+    public sealed class QaInput : BaseInput
+    {
+        public static Vector2 Position = new Vector2(-1, -1);
+        public static float PendingWheel;
+        public static int KeyPresses, KeyReleases;
+        public static KeyCode Expected;
+        public static int ButtonPresses, ButtonReleases;
+        public static int Button;
+        public static int WheelReads;
+        Vector2 wheel;
+        public override Vector2 mousePosition => Position;
+        public override Vector2 mouseScrollDelta => wheel;
+
+        void Update()
+        {
+            wheel = Input.mouseScrollDelta;
+            if (Mathf.Approximately(wheel.y, 0f) && PendingWheel != 0f)
+                wheel = new Vector2(0, PendingWheel);
+            PendingWheel = 0;
+            if (wheel.y != 0) WheelReads++;
+            if (Expected != KeyCode.None && Input.GetKeyDown(Expected)) KeyPresses++;
+            if (Expected != KeyCode.None && Input.GetKeyUp(Expected)) KeyReleases++;
+            if (Input.GetMouseButtonDown(Button)) ButtonPresses++;
+            if (Input.GetMouseButtonUp(Button)) ButtonReleases++;
+        }
+    }
+}
+#endif

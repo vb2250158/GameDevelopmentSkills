@@ -47,6 +47,14 @@ $bindingRoot = Join-Path $fixture '.agents/skills/current-language-style'
 $binding = Get-Content -LiteralPath (Join-Path $bindingRoot 'references/runtime-settings.json') -Raw | ConvertFrom-Json
 Assert-True (Test-Path -LiteralPath (Join-Path $bindingRoot ($binding.activeStyleSkillUrl + '/SKILL.md'))) 'Style skill binding cannot resolve.'
 Assert-True (Test-Path -LiteralPath (Join-Path $bindingRoot $binding.activeStyleData)) 'Style data binding cannot resolve.'
+$qa = & $installer -ProjectPath $fixture -Include unity-background-qa -Apply | ConvertFrom-Json
+$qaRoot = Join-Path $fixture '.agents/skills/unity-background-qa'
+Assert-True ('unity-background-qa' -in $qa.Skills -and $qa.AddedOrPlanned -gt 0) 'Optional Unity QA installation failed.'
+foreach ($item in @('scripts/unity_qa.py', 'assets/Editor/Runner.cs.txt', 'assets/Runtime/QaInput.cs.txt', 'assets/demo.json', 'references/plan.md')) {
+    Assert-True (Test-Path -LiteralPath (Join-Path $qaRoot $item) -PathType Leaf) "Unity QA file missing: $item"
+}
+$qaAgain = & $installer -ProjectPath $fixture -Include unity-background-qa -Apply | ConvertFrom-Json
+Assert-True ($qaAgain.AddedOrPlanned -eq 0) 'Repeated Unity QA installation wrote files.'
 $optional = & $installer -ProjectPath $fixture -Include project-progress-pm -Apply | ConvertFrom-Json
 Assert-True ('ai-automation-workflow' -in $optional.Skills -and 'read-tencent-docs-opendoc' -in $optional.Skills) 'Optional dependencies were omitted.'
 $ui = & $installer -ProjectPath $fixture -Include ui-design-workflow -Apply | ConvertFrom-Json

@@ -1,0 +1,239 @@
+using System;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace BackgroundQA
+{
+#pragma warning disable 0649
+    [Serializable]
+    internal sealed class Plan
+    {
+        public string run, desktop, scene, unity;
+        public int width, height;
+        public bool demo;
+        public Step[] steps;
+    }
+
+    [Serializable]
+    internal sealed class Step
+    {
+        public string op, target, state, text, button, key, name;
+        public int x, y, timeout, ticks, ms, vk;
+        public bool absolute;
+    }
+#pragma warning restore 0649
+
+    [InitializeOnLoad]
+    public static class Runner
+    {
+        [Serializable]
+        sealed class Entry
+        {
+            public int step, frame;
+            public double time;
+            public string message;
+        }
+
+        [Serializable]
+        sealed class Receipt
+        {
+            public string run, desktop, unity, error;
+            public int pid, completed;
+            public bool passed, stopped;
+        }
+
+        const string Flag = "BackgroundQA.Phase";
+        const string Failure = "BackgroundQA.Failure";
+        const string Count = "BackgroundQA.Completed";
+        const int Waiting = 1, Playing = 2, Stopping = 3;
+        static string folder;
+        static Plan plan;
+        static PrivateView view;
+        static IEnumerator task;
+        static int lastFrame = -1;
+        static double deadline;
+        static bool entered;
+        static double Now => EditorApplication.timeSinceStartup;
+        static int Phase { get => SessionState.GetInt(Flag, 0); set => SessionState.SetInt(Flag, value); }
+        static int Completed { get => SessionState.GetInt(Count, 0); set => SessionState.SetInt(Count, value); }
+
+        static Runner()
+        {
+            if (Phase != 0)
+            {
+                EditorApplication.update += Tick;
+                Application.logMessageReceived += ErrorLog;
+            }
+        }
+
+        static void ReadPlan()
+        {
+            var args = Environment.GetCommandLineArgs();
+            int index = Array.IndexOf(args, "-backgroundQaRun");
+            if (index < 0 || index + 1 >= args.Length || !Regex.IsMatch(args[index+1], "^[0-9a-f]{32}$"))
+                throw new InvalidOperationException("缺少启动器运行编号");
+            var run = args[index+1];
+            var root = Directory.GetParent(Application.dataPath);
+            if (root.Name != "Project" || !File.Exists(Path.Combine(root.Parent.FullName, "background-qa.json")))
+                throw new InvalidOperationException("需要工具创建的副本");
+            folder = Path.Combine(root.Parent.FullName, "runs", run);
+            plan = JsonUtility.FromJson<Plan>(File.ReadAllText(Path.Combine(folder, "plan.json")));
+            if (plan.run != run || plan.desktop != "UnityQA_" + run || PrivateView.DesktopName() != plan.desktop ||
+                plan.unity != Application.unityVersion || !plan.scene.StartsWith("Assets/", StringComparison.Ordinal) ||
+                plan.scene.Contains("..") || plan.scene.Contains("\\") || !plan.scene.EndsWith(".unity") ||
+                File.Exists(Path.Combine(folder, "result.json")))
+                throw new InvalidOperationException("运行编号、桌面、版本或场景无效");
+        }
+
+        // This entry point is invoked only in a new process by the launcher.
+        public static void Start()
+        {
+            if (Phase != 0 || EditorApplication.isPlayingOrWillChangePlaymode || Application.isBatchMode)
+                throw new InvalidOperationException("需要全新的交互式隔离 Editor");
+            ReadPlan();
+            try
+            {
+#if !ENABLE_LEGACY_INPUT_MANAGER
+                throw new InvalidOperationException("需要旧版 Input Manager 或 Both 模式");
+#else
+                SessionState.EraseString(Failure);
+                Completed = 0;
+                Application.logMessageReceived += ErrorLog;
+                Log("开始 " + plan.scene + " " + plan.width + "x" + plan.height + " " + plan.desktop);
+                PlayerSettings.companyName = "UnityBackgroundQA";
+                PlayerSettings.productName = "Isolated_" + plan.run;
+                EditorSceneManager.playModeStartScene = null;
+                if (plan.demo)
+                {
+                    var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                    if (!EditorSceneManager.SaveScene(scene, plan.scene)) throw new IOException("无法建立样例场景");
+                }
+                else EditorSceneManager.OpenScene(plan.scene, OpenSceneMode.Single);
+                if (SessionState.GetString(Failure, "") != "") { Stop(); return; }
+                Phase = Waiting;
+                EditorApplication.update -= Tick;
+                EditorApplication.update += Tick;
+                EditorApplication.EnterPlaymode();
+#endif
+            }
+            catch (Exception ex) { Fail(ex.ToString()); }
+        }
+
+        internal static void Log(string message)
+        {
+            var row = new Entry {step=Completed+1, frame=Time.frameCount, time=Now, message=message};
+            File.AppendAllText(Path.Combine(folder, "events.jsonl"), JsonUtility.ToJson(row) + "\n");
+        }
+
+        static void ErrorLog(string text, string stack, LogType type)
+        {
+            if ((type == LogType.Error || type == LogType.Exception || type == LogType.Assert)
+                && SessionState.GetString(Failure, "") == "")
+                SessionState.SetString(Failure, text + "\n" + stack);
+        }
+
+        static void Fail(string why)
+        {
+            if (SessionState.GetString(Failure, "") == "") SessionState.SetString(Failure, why);
+            Stop();
+        }
+
+        static void Stop()
+        {
+            Phase = Stopping;
+            try
+            {
+                view?.Restore();
+                view = null;
+            }
+            catch (Exception ex) { SessionState.SetString(Failure, ex.ToString()); }
+            if (EditorApplication.isPlayingOrWillChangePlaymode) EditorApplication.ExitPlaymode();
+            else Finish();
+        }
+
+        static void Finish()
+        {
+            EditorApplication.update -= Tick;
+            Application.logMessageReceived -= ErrorLog;
+            Phase = 0;
+            string error = SessionState.GetString(Failure, "");
+            var result = new Receipt {
+                run=plan.run, pid=System.Diagnostics.Process.GetCurrentProcess().Id, desktop=PrivateView.DesktopName(),
+                unity=Application.unityVersion, completed=Completed, error=error, stopped=!EditorApplication.isPlaying,
+                passed=error == "" && Completed == plan.steps.Length && !EditorApplication.isPlaying
+            };
+            File.WriteAllText(Path.Combine(folder, "result.json"), JsonUtility.ToJson(result, true));
+            EditorApplication.Exit(result.passed ? 0 : 2);
+        }
+
+        static void Tick()
+        {
+            try
+            {
+                if (plan == null) ReadPlan();
+                if (Phase == Stopping)
+                {
+                    if (!EditorApplication.isPlayingOrWillChangePlaymode) Finish();
+                    return;
+                }
+                if (File.Exists(Path.Combine(folder, "cancel"))) throw new OperationCanceledException("已取消");
+                if (Phase == Waiting)
+                {
+                    if (!EditorApplication.isPlaying) return;
+                    if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().path != plan.scene)
+                        throw new InvalidOperationException("启动场景不匹配");
+                    if (Application.productName != "Isolated_" + plan.run || Application.companyName != "UnityBackgroundQA")
+                        throw new InvalidOperationException("未切换到独立数据标识");
+                    Phase = Playing;
+                    entered = true;
+                    Application.runInBackground = true;
+                    view = new PrivateView(plan);
+                    view.Open();
+                    if (plan.demo) DemoPanel.Build();
+                    deadline = Now + 25;
+                    Log("进入 Play");
+                    return;
+                }
+                if (!entered || !Application.isPlaying || EditorApplication.isCompiling)
+                    throw new InvalidOperationException("测试期间发生了重载、重编译或退出");
+                if (SessionState.GetString(Failure, "") != "") { Stop(); return; }
+                if (Now > deadline)
+                {
+                    var step = plan.steps[Completed];
+                    throw new TimeoutException($"步骤 {Completed+1} 超时 {step.op} {step.target} {step.state}，实际画面 {Screen.width}x{Screen.height}，焦点 {EditorWindow.focusedWindow}");
+                }
+                view.Refresh();
+                if (lastFrame == Time.frameCount) return;
+                lastFrame = Time.frameCount;
+                if (task == null && !view.Ready) return;
+                if (task == null)
+                {
+                    var step = plan.steps[Completed];
+                    Log(step.op + " " + (step.target ?? step.key ?? step.name));
+                    deadline = Now + (step.op == "wait" ? step.timeout : 10 + step.ms / 1000.0);
+                    task = Actions.Execute(step, view, folder, Completed+1);
+                }
+                if (task.MoveNext()) return;
+                Log("完成");
+                task = null;
+                Completed++;
+                if (Completed == plan.steps.Length) Stop();
+                else deadline = Now + 10;
+            }
+            catch (Exception ex)
+            {
+                if (plan == null || Phase == 0)
+                {
+                    Debug.LogException(ex);
+                    EditorApplication.Exit(3);
+                }
+                else Fail(ex.ToString());
+            }
+        }
+    }
+}

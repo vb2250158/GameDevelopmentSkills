@@ -1,0 +1,11 @@
+{
+  "name": "BackgroundQA.Editor",
+  "references": [
+    "UnityEngine.UI",
+    "BackgroundQA.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": false
+}

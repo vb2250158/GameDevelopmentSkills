@@ -1,0 +1,215 @@
+using System;
+using System.Collections;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace BackgroundQA
+{
+    // This is the only code allowed to address native windows.
+    internal sealed class PrivateView
+    {
+        const BindingFlags All = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static;
+        [StructLayout(LayoutKind.Sequential)]
+        struct Point { public int x, y; }
+
+        [DllImport("kernel32")] static extern uint GetCurrentThreadId();
+        [DllImport("user32")] static extern IntPtr GetThreadDesktop(uint threadId);
+        [DllImport("user32", CharSet = CharSet.Unicode)]
+        static extern bool GetUserObjectInformation(IntPtr obj, int index, StringBuilder value, int size, out int needed);
+        [DllImport("user32")] static extern IntPtr GetFocus();
+        [DllImport("user32")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+        [DllImport("user32")] static extern bool ScreenToClient(IntPtr hwnd, ref Point point);
+        [DllImport("user32")] static extern bool PostMessage(IntPtr hwnd, uint message, IntPtr w, IntPtr l);
+        [DllImport("user32")] static extern uint MapVirtualKey(uint key, uint type);
+
+        readonly Type gameType = typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView", true);
+        readonly string desktop;
+        readonly int width, height;
+        EditorWindow window;
+        IList custom;
+        object size;
+        int previous, selected;
+        VisualElement tree;
+        Exception callbackError;
+        public int Moves, Downs, Ups, Wheels;
+        public Vector2 Pointer { get; private set; }
+        public float WheelY { get; private set; }
+        public bool Ready => window && EditorWindow.focusedWindow == window && GetFocus() != IntPtr.Zero
+                            && Screen.width == width && Screen.height == height;
+
+        public static string DesktopName()
+        {
+            var name = new StringBuilder(256);
+            if (!GetUserObjectInformation(GetThreadDesktop(GetCurrentThreadId()), 2, name, 512, out _))
+                throw new InvalidOperationException("无法确认当前桌面");
+            return name.ToString();
+        }
+
+        public PrivateView(Plan plan)
+        {
+            width = plan.width;
+            height = plan.height;
+            desktop = plan.desktop;
+        }
+
+        public void Open()
+        {
+            if (DesktopName() != desktop) throw new InvalidOperationException("当前不是本轮独立桌面");
+            window = EditorWindow.GetWindow(gameType, false, "Game", false);
+            var assembly = gameType.Assembly;
+            var sizesType = assembly.GetType("UnityEditor.GameViewSizes", true);
+            var sizes = sizesType.BaseType.GetProperty("instance", All).GetValue(null);
+            var group = sizesType.GetProperty("currentGroup", All).GetValue(sizes);
+            var groupType = group.GetType();
+            var selection = gameType.GetProperty("selectedSizeIndex", All);
+            previous = (int)selection.GetValue(window);
+            selected = (int)groupType.GetMethod("GetTotalCount", All).Invoke(group, null);
+            custom = (IList)groupType.GetField("m_Custom", All).GetValue(group);
+            var type = assembly.GetType("UnityEditor.GameViewSize", true);
+            var kind = assembly.GetType("UnityEditor.GameViewSizeType", true);
+            var ctor = type.GetConstructor(All, null, new[] {kind, typeof(int), typeof(int), typeof(string)}, null);
+            size = ctor.Invoke(new object[] {Enum.Parse(kind, "FixedResolution"), width, height, "Background QA"});
+            custom.Add(size);
+            selection.SetValue(window, selected);
+            window.wantsMouseMove = true;
+            window.wantsMouseEnterLeaveWindow = true;
+            window.Focus();
+            window.Repaint();
+            tree = window.rootVisualElement.panel.visualTree;
+            tree.RegisterCallback<MouseEnterWindowEvent>(Enter, TrickleDown.TrickleDown);
+            tree.RegisterCallback<MouseMoveEvent>(Move, TrickleDown.TrickleDown);
+            tree.RegisterCallback<MouseDownEvent>(Down, TrickleDown.TrickleDown);
+            tree.RegisterCallback<MouseUpEvent>(Up, TrickleDown.TrickleDown);
+            tree.RegisterCallback<WheelEvent>(Wheel, TrickleDown.TrickleDown);
+        }
+
+        public void Restore()
+        {
+            if (tree != null)
+            {
+                tree.UnregisterCallback<MouseEnterWindowEvent>(Enter, TrickleDown.TrickleDown);
+                tree.UnregisterCallback<MouseMoveEvent>(Move, TrickleDown.TrickleDown);
+                tree.UnregisterCallback<MouseDownEvent>(Down, TrickleDown.TrickleDown);
+                tree.UnregisterCallback<MouseUpEvent>(Up, TrickleDown.TrickleDown);
+                tree.UnregisterCallback<WheelEvent>(Wheel, TrickleDown.TrickleDown);
+            }
+            if (custom != null && size != null)
+            {
+                if (window) gameType.GetProperty("selectedSizeIndex", All).SetValue(window, previous);
+                for (int i = custom.Count - 1; i >= 0; i--)
+                    if (ReferenceEquals(custom[i], size)) custom.RemoveAt(i);
+            }
+        }
+
+        Vector2 Offset => (Vector2)gameType.GetProperty("gameMouseOffset", All).GetValue(window);
+        float Scale => (float)gameType.GetProperty("gameMouseScale", All).GetValue(window);
+
+        void Observe(Vector2 local)
+        {
+            try
+            {
+                var pt = (local + Offset) * Scale;
+                Pointer = new Vector2(pt.x, height - pt.y);
+                Runner.Log("窗口事件 " + local + " -> " + Pointer);
+                QaInput.Position = Pointer;
+            }
+            catch (Exception ex) { callbackError = ex; }
+        }
+        void Enter(MouseEnterWindowEvent e) { Runner.Log("进入窗口 " + e.mousePosition); }
+        void Move(MouseMoveEvent e) { Observe(e.mousePosition); Moves++; }
+        void Down(MouseDownEvent e) { Observe(e.mousePosition); Downs++; }
+        void Up(MouseUpEvent e) { Observe(e.mousePosition); Ups++; }
+        void Wheel(WheelEvent e)
+        {
+            WheelY = -e.delta.y / 3f;
+            QaInput.PendingWheel += WheelY;
+            Wheels++;
+        }
+
+        public void Refresh()
+        {
+            if (callbackError != null) throw new InvalidOperationException("坐标换算失败", callbackError);
+            window.Repaint();
+        }
+
+        IntPtr OwnedWindow()
+        {
+            var hwnd = GetFocus();
+            if (!Ready || DesktopName() != desktop ||
+                GetWindowThreadProcessId(hwnd, out uint pid) != GetCurrentThreadId() ||
+                pid != System.Diagnostics.Process.GetCurrentProcess().Id)
+                throw new InvalidOperationException("焦点、线程、进程或桌面不匹配，停止投递");
+            return hwnd;
+        }
+
+        public byte[] Screenshot()
+        {
+            OwnedWindow();
+            // Read the last complete repaint. Forcing a second camera render from
+            // EditorApplication.update can re-enter IMGUI and capture an empty frame.
+            var field = gameType.BaseType.GetField("m_TargetTexture", All);
+            var rt = (RenderTexture)field.GetValue(window);
+            if (!rt || !rt.IsCreated() || rt.width != width || rt.height != height)
+                throw new InvalidOperationException("Game View 纹理不可用或尺寸不符");
+            var previousTarget = RenderTexture.active;
+            var texture = new Texture2D(width, height, TextureFormat.RGB24, false);
+            try
+            {
+                RenderTexture.active = rt;
+                texture.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                texture.Apply();
+                var pixels = texture.GetRawTextureData();
+                bool changed = false;
+                for (int i = 3; i < pixels.Length; i++)
+                    if (pixels[i] != pixels[i % 3]) { changed = true; break; }
+                if (!changed) throw new InvalidOperationException($"捕获到纯色画面 ({pixels[0]},{pixels[1]},{pixels[2]})，请检查场景、相机与渲染时机");
+                // The editor's D3D11 render target is inverted in this readback path.
+                int pitch = width * 3;
+                var row = new byte[pitch];
+                for (int y = 0; y < height / 2; y++)
+                {
+                    int a = y * pitch, b = (height-y-1) * pitch;
+                    Buffer.BlockCopy(pixels, a, row, 0, pitch);
+                    Buffer.BlockCopy(pixels, b, pixels, a, pitch);
+                    Buffer.BlockCopy(row, 0, pixels, b, pitch);
+                }
+                return ImageConversion.EncodeArrayToPNG(pixels, texture.graphicsFormat, (uint)width, (uint)height);
+            }
+            finally
+            {
+                RenderTexture.active = previousTarget;
+                UnityEngine.Object.Destroy(texture);
+            }
+        }
+
+        public float PixelTolerance => Mathf.Clamp(0.71f * Scale / EditorGUIUtility.pixelsPerPoint + 0.5f, 1.5f, 10f);
+
+        public void Mouse(uint message, Vector2 point, int buttons, int ticks = 0)
+        {
+            var hwnd = OwnedWindow();
+            var pos = (new Vector2(point.x, height - point.y) / Scale - Offset
+                       + window.position.position) * EditorGUIUtility.pixelsPerPoint;
+            var p = new Point { x = Mathf.RoundToInt(pos.x), y = Mathf.RoundToInt(pos.y) };
+            if (message != 0x020A && !ScreenToClient(hwnd, ref p))
+                throw new InvalidOperationException("窗口坐标换算失败");
+            if (p.x < short.MinValue || p.x > short.MaxValue || p.y < short.MinValue || p.y > short.MaxValue)
+                throw new InvalidOperationException("消息坐标溢出");
+            Runner.Log($"消息 {message:X} 视图 {window.position} 缩放 {Scale} 偏移 {Offset} DPI {EditorGUIUtility.pixelsPerPoint} 坐标 {p.x},{p.y}");
+            int packed = (p.y << 16) | (p.x & 0xffff);
+            if (!PostMessage(hwnd, message, new IntPtr(buttons | ((ticks * 120) << 16)), new IntPtr(packed)))
+                throw new InvalidOperationException("鼠标消息投递失败");
+        }
+
+        public void Key(int code, bool down)
+        {
+            int bits = (code >= 37 && code <= 40 ? 0x01000001 : 1) | ((int)MapVirtualKey((uint)code, 0) << 16);
+            if (!down) bits |= unchecked((int)0xc0000000);
+            if (!PostMessage(OwnedWindow(), down ? 0x100u : 0x101u, new IntPtr(code), new IntPtr(bits)))
+                throw new InvalidOperationException("键盘消息投递失败");
+        }
+    }
+}

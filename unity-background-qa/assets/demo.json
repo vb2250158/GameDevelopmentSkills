@@ -1,0 +1,24 @@
+{
+  "scene": "Assets/BackgroundQADemo.unity",
+  "width": 1280,
+  "height": 720,
+  "steps": [
+    {"op":"wait","target":"Panel/Action","state":"enabled"},
+    {"op":"wait","target":"Panel/Left","state":"inactive"},
+    {"op":"shot","name":"before"},
+    {"op":"move","target":"Panel/Action"},
+    {"op":"click","target":"Panel/Action"},
+    {"op":"wait","target":"Panel/Left"},
+    {"op":"click","target":"Panel/Action","button":"right"},
+    {"op":"wait","target":"Panel/Right"},
+    {"op":"wheel","target":"Panel/Action","ticks":-1},
+    {"op":"wait","target":"Panel/Wheel"},
+    {"op":"key","key":"Space"},
+    {"op":"wait","target":"Panel/Key"},
+    {"op":"down","target":"Panel/Action","x":560,"y":405},
+    {"op":"move","target":"Panel/Action","x":720,"y":405},
+    {"op":"up","target":"Panel/Action","x":720,"y":405},
+    {"op":"wait","target":"Panel/Drag"},
+    {"op":"shot","name":"after"}
+  ]
+}
