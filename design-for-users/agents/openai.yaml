@@ -1,4 +1,4 @@
 interface:
   display_name: "面向用户设计"
-  short_description: "按用户当前决定安排信息、图标、数值分色、操作、导航和说明"
-  default_prompt: "使用 $design-for-users，核对读者、目标和下一步。界面按需显隐，常见资源用对应图标，关键数值按含义分色。保留美术特色，验证操作和失败恢复。"
+  short_description: "按当前任务安排信息、空间、图标、数值分色、操作和导航"
+  default_prompt: "使用 $design-for-users，核对读者、目标和下一步。内容增减时一起调整布局，保留阅读节奏和操作热区。常见资源用对应图标，关键数值按含义分色。保留美术特色，验证操作和失败恢复。"

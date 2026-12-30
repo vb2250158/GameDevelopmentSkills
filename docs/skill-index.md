@@ -18,7 +18,7 @@
 
 | 要做的事 | 技能入口 | 重点 |
 | --- | --- | --- |
-| 决定信息何时出现、图标放哪、哪些数值要分色高亮 | [design-for-users](../design-for-users/SKILL.md) | 按任务取舍信息，安排导航和提示，保留必要指引和美术 |
+| 决定信息何时出现、如何分配空间、哪些图标和数值要突出 | [design-for-users](../design-for-users/SKILL.md) | 按任务取舍信息，安排导航与提示，保留必要指引和美术。遇到拥挤或空旷时查 [内容增减与布局](../design-for-users/references/ui-decisions.md#内容增减时怎样布局) |
 | 减少等待、处理连续输入、保存、同步和失败恢复 | [design-responsive-interactions](../design-responsive-interactions/SKILL.md) | 优先保持可操作，反馈真实进度与结果 |
 | 在截图上标位置、对齐控件或比对实现 | [visual-annotation-effects](../visual-annotation-effects/SKILL.md) | 统一坐标、校对标注和落点 |
 | 处理多帧轨迹、挂点或空间标注 | [spatial-annotation-effects](../spatial-annotation-effects/SKILL.md) | 兼容已有调用，复用视觉标注的多帧规则 |
