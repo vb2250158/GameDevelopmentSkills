@@ -11,6 +11,8 @@ description: 规划、制作或评审功能效果图时使用。按本次范围�
 
 ## 交付物
 
+涉及玩法选择的画面，按 [玩法设计与审查](../gameplay-design-review/SKILL.md) 和 [游戏反馈](../ui-design-workflow/references/feature-checks.md#游戏) 核对首次尝试、线索出现、动作生效或落空以及再次尝试。把设计者预想的解法留在验收说明里。画面给玩家判断依据，按真实可见差异决定是否拆图。
+
 用同一份清单记录操作与触发条件、状态编号、每屏内容、点击去向及对应原图。先用清单确定图张数，出图后补齐图路径。多状态方案优先随图集交付静态 UX 演示 HTML，用同一份清单标注热区与目标状态。见 [画面清单模板](references/inventory-template.md) 和 [静态 UX 演示 HTML](references/static-ux-demo.md)。
 
 ## 步骤

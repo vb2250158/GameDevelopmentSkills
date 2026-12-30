@@ -1,0 +1,4 @@
+interface:
+  display_name: "玩法设计与审查"
+  short_description: "做游戏时让玩家容易上手、自己发现策略，修复时保护已有选择与权益"
+  default_prompt: "使用 $gameplay-design-review，从第一次操作到主动复用策略推演这项玩法，核对玩家能看到的线索、反馈和真实结果。"

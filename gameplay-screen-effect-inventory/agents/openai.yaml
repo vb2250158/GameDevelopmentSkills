@@ -1,4 +1,4 @@
-﻿interface:
+interface:
   display_name: "玩法画面清单与全状态效果图"
   short_description: "覆盖全部 UI 状态，多状态方案优先配点击切图的静态 UX 演示"
-  default_prompt: "使用 $gameplay-screen-effect-inventory 列全本次操作、可见状态、信息主次、反馈时机和点击去向。完整效果图按状态出图，多状态方案优先交付静态 UX 演示 HTML。"
+  default_prompt: "使用 $gameplay-screen-effect-inventory 列全操作、状态、信息主次、反馈时机和点击去向。涉及玩法时对照首次尝试和后续探索。完整效果图按状态出图，多状态方案优先交付静态 UX 演示 HTML。"

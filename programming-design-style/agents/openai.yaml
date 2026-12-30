@@ -1,4 +1,4 @@
 interface:
   display_name: "编程设计风格"
   short_description: "写前按规范设计与实现，改后审查关联逻辑并验证回归风险"
-  default_prompt: "使用 $programming-design-style，先加载适用规范，影响可见内容、操作或反馈时接入 $ui-design-workflow。实现后审查关联链路，修复问题并验证回归。"
+  default_prompt: "使用 $programming-design-style，做玩法时先读 $gameplay-design-review，影响可见内容、操作或反馈时接入 $ui-design-workflow。实现后审查关联链路，修复问题并验证回归。"

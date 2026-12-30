@@ -56,7 +56,6 @@
     ]
   },
   "optional": [
-    "gameplay-design-review",
     "design-responsive-interactions",
     "unity-prefab-source-editing",
     "unity-background-qa",
@@ -83,6 +82,7 @@
     "continuous-task-execution",
     "programming-design-style",
     "programming-design-review",
+    "gameplay-design-review",
     "ui-design-workflow"
   ]
 }

@@ -25,7 +25,7 @@ foreach ($name in $first.Skills) {
     $header = $Matches[1]
     Assert-True ($header -match "(?m)^name: $([regex]::Escape($name))\s*$") "Installed skill name mismatch: $name"
 }
-foreach ($name in $uiRequired) {
+foreach ($name in $uiRequired + @('gameplay-design-review')) {
     $metadata = Get-Content -LiteralPath "$installed/$name/agents/openai.yaml" -Raw -Encoding utf8
     Assert-True ($metadata.Contains('$' + $name)) "Missing invocation in UI metadata: $name"
 }
@@ -33,7 +33,11 @@ foreach ($name in @('programming-design-style', 'programming-design-review', 'ga
     $body = Get-Content -LiteralPath "$installed/$name/SKILL.md" -Raw -Encoding utf8
     Assert-True ($body.Contains('(../ui-design-workflow/SKILL.md)')) "Missing route from $name to UI workflow"
 }
-foreach ($path in @('design-for-users/references/ui-decisions.md', 'ui-design-workflow/references/feature-checks.md', 'design-chat-app-experience/references/progress.md')) {
+foreach ($name in @('programming-design-style', 'programming-design-review', 'ui-design-workflow', 'gameplay-screen-effect-inventory')) {
+    $body = Get-Content -LiteralPath "$installed/$name/SKILL.md" -Raw -Encoding utf8
+    Assert-True ($body.Contains('(../gameplay-design-review/SKILL.md)')) "未接入玩法设计 $name"
+}
+foreach ($path in @('design-for-users/references/ui-decisions.md', 'ui-design-workflow/references/feature-checks.md', 'design-chat-app-experience/references/progress.md', 'gameplay-design-review/references/gameplay-scenarios.md')) {
     $sourceFile = Join-Path (Split-Path -Parent $PSScriptRoot) $path
     Assert-True ((Get-FileHash -LiteralPath "$installed/$path").Hash -eq (Get-FileHash -LiteralPath $sourceFile).Hash) "UI reference missing or different: $path"
 }
@@ -43,6 +47,8 @@ $designDependency = Join-Path $fixture '.agents/skills/design-responsive-interac
 Assert-True (Test-Path -LiteralPath $designDependency -PathType Leaf) 'Responsive interaction design dependency was not installed.'
 $again = & $installer -ProjectPath $fixture -Apply | ConvertFrom-Json
 Assert-True ($again.AddedOrPlanned -eq 0 -and $again.Unchanged -eq $first.AddedOrPlanned) 'Repeated installation was not idempotent.'
+$explicitGame = & $installer -ProjectPath $fixture -Include gameplay-design-review -Apply | ConvertFrom-Json
+Assert-True ($explicitGame.AddedOrPlanned -eq 0 -and -not (Compare-Object $first.Skills $explicitGame.Skills)) '显式选择玩法技能应复用默认安装'
 $bindingRoot = Join-Path $fixture '.agents/skills/current-language-style'
 $binding = Get-Content -LiteralPath (Join-Path $bindingRoot 'references/runtime-settings.json') -Raw | ConvertFrom-Json
 Assert-True (Test-Path -LiteralPath (Join-Path $bindingRoot ($binding.activeStyleSkillUrl + '/SKILL.md'))) 'Style skill binding cannot resolve.'

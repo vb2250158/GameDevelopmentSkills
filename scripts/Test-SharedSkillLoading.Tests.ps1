@@ -32,6 +32,21 @@ try {
     $manifest = Get-Content -LiteralPath "$shared/team-skills.json" -Raw | ConvertFrom-Json
     Check ('ui-design-workflow' -in $manifest.core -and 'ui-design-workflow' -notin $manifest.optional) 'Feature UI route is present exactly in core'
     Check ((Get-Content -LiteralPath $loader -Raw -Encoding utf8).Contains('`ui-design-workflow`')) 'Project loader routes UI changes'
+    Check ('gameplay-design-review' -in $manifest.core -and 'gameplay-design-review' -notin $manifest.optional) '玩法设计是默认入口'
+    foreach ($entry in @($loader, "$source/agent-instruction-maintenance/references/global-AGENTS.md")) {
+        $body = Get-Content -LiteralPath $entry -Raw -Encoding utf8
+        Check ($body.Contains('`gameplay-design-review`') -and $body.Contains('`ui-design-workflow`')) "入口缺少玩法或 UI 技能 $entry"
+    }
+    # 索引中的每个主条目直接打开同名技能，新增、遗漏、重复或改名都要同步。
+    $index = Get-Content -LiteralPath "$source/docs/skill-index.md" -Raw -Encoding utf8
+    $links = [regex]::Matches($index, '\[([^\]]+)\]\(\.\./([^/]+)/SKILL\.md\)')
+    $indexed = foreach ($link in $links) {
+        $name = $link.Groups[2].Value
+        Check ($link.Groups[1].Value -ceq $name -and (Test-Path -LiteralPath "$source/$name/SKILL.md" -PathType Leaf)) "无效的索引入口 $link"
+        $name
+    }
+    $registered = @($manifest.core) + @($manifest.optional)
+    Check ($indexed.Count -eq $registered.Count -and -not (Compare-Object $registered $indexed -CaseSensitive)) '索引应逐一对应团队清单'
     foreach ($name in @($manifest.core) + @($manifest.optional)) {
         $null = New-Item -ItemType Directory -Path "$shared/$name" -Force
         Set-Content -LiteralPath "$shared/$name/SKILL.md" -Value '# Synthetic skill' -Encoding utf8

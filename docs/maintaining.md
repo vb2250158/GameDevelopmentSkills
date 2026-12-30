@@ -11,7 +11,13 @@
 - `unity-prefab-source-editing`：保留 Python CLI、安装与调用脚本及格式说明；排除 `__pycache__`，将工具位置改为环境变量或当前用户目录。
 - `github-submit-workflow`：同步已有本地版本的操作范围、差异归属和发布核对要求。
 
-现有编程设计与巡检技能已与本地来源一致，继续原样使用。远端已退役的 `chat-agent-bot-architecture` 不因本机仍存在而重新加入。仓库全部 14 个技能的整理结果见 [逐项记录](skill-review.md)；实际脚本验证范围与在线服务验收分开记录。
+当时的编程设计与巡检技能沿用已有实现。远端已退役的 `chat-agent-bot-architecture` 不因本机仍存在而重新加入。早期整理见 [历史记录](skill-review.md)，现行内容查 [技能索引](skill-index.md)。
+
+## 维护任务索引
+
+新增或改名时，在 [清单](../team-skills.json) 登记安装范围和依赖，在 [技能索引](skill-index.md) 对应分类保留一个主条目，链接到同名目录的 `SKILL.md`。入口表述用用户会提出的任务。游戏或 UI 场景分别补到 [游戏任务索引](../gameplay-design-review/references/gameplay-scenarios.md) 和 [UI 分工](ui-skill-map.md)。专项规则由技能正文维护。
+
+运行 `pwsh -NoProfile -File scripts/Test-SharedSkillLoading.Tests.ps1` 核对索引、清单与加载入口。再用不点名技能的新任务试读，检查是否会选到正确正文。游戏可以试“加一种敌人”，对照“只改构建日志”。前者检查首次操作和后续发现，后者保持工程范围。
 
 ## 更新方法
 

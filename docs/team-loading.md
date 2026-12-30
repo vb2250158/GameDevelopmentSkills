@@ -2,6 +2,12 @@
 
 给使用 AI 协作的程序、美术和策划。共用技能来自 [GameDevelopmentSkills](https://github.com/vb2250158/GameDevelopmentSkills)，项目专用规则随项目自身更新。
 
+## 让普通游戏需求自动进入玩法设计
+
+项目入口按 [加载模板](../templates/shared-game-development/SKILL.md) 选择技能。做新游戏、设计原型、改关卡或调数值先读 [玩法设计与审查](../gameplay-design-review/SKILL.md)，影响玩家看到的状态、操作或反馈时读 [UI 设计与实施](../ui-design-workflow/SKILL.md)。需求可以直接写“加一个会冲锋的敌人”。Agent 负责判断首次操作、可发现的规律和实测方式。更多例子见 [任务索引](skill-index.md)。
+
+已接入的项目核对实际加载入口。若入口还只提编程或 UI，将模板里的玩法触发条件合并到原入口。共享仓库更新会刷新被引用的正文，项目内复制的模板和全局指令需分别更新。
+
 ## 团队成员只需更新两处
 
 项目已经包含加载入口时，首次把公共仓库克隆到项目同级的 `GameDevelopmentSkills` 目录。项目可以有不同名称；多个项目共用这一份仓库。
@@ -81,7 +87,7 @@ pwsh -NoProfile -File .\scripts\Install-TeamSkills.ps1 -ProjectPath "D:\Projects
 
 已有此仓库时检查 `git status --short` 和远端差异后更新，不重复克隆或覆盖目录。安装会向 `.agents/skills/` 添加文件；项目用 SVN 时按项目流程检查并提交这些精确路径。脚本不修改 `Assets`、`AGENTS.md`、账号配置或已存在的不同内容。
 
-基础清单见 [team-skills.json](../team-skills.json)。默认安装语言入口与绑定风格、持续执行、编程设计、设计巡检和 UI 工作流，连同所需依赖保持同级。旧版显式指定 `-Include ui-design-workflow` 仍可使用。只安装文件，按任务读取。
+基础清单见 [team-skills.json](../team-skills.json)。默认安装语言入口与绑定风格、持续执行、编程设计、设计巡检、玩法设计和 UI 工作流，连同依赖保持同级。旧版显式指定 `-Include gameplay-design-review` 或 `-Include ui-design-workflow` 仍可使用。只安装文件，按任务读取。
 
 已有项目更新时，在项目入口合并 [加载模板](../templates/shared-game-development/SKILL.md) 的功能判断。用户没有提 UI，功能改变可见内容、操作或反馈时也读 `ui-design-workflow`。已通过编程设计与巡检进入的任务会在对应技能中再次遇到这个判断，同版本正文复用一次。
 
