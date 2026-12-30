@@ -11,7 +11,7 @@
 | 要做的事 | 技能入口 | 重点 |
 | --- | --- | --- |
 | 做新游戏或原型，加技能、改敌人、调数值、评审玩法 | [gameplay-design-review](../gameplay-design-review/SKILL.md) | 第一次能上手，之后能自己发现、验证和复用策略。修复时保护玩家权益 |
-| 新增功能、改配置或修复问题会改变画面、操作或反馈 | [ui-design-workflow](../ui-design-workflow/SKILL.md) | 即使需求没提 UI，也从实际入口查到结果。按请求区分方案、实现与验收 |
+| 新增功能、改配置或修复问题会改变画面、操作或反馈 | [ui-design-workflow](../ui-design-workflow/SKILL.md) | 按请求区分方案、实现与验收。即使没提 UI，也从入口查到结果，涉及多项效果时[分别检查正文和预览](../ui-design-workflow/references/feature-checks.md#分色与图标验收) |
 | 规划、制作或审查游戏及功能效果图 | [gameplay-screen-effect-inventory](../gameplay-screen-effect-inventory/SKILL.md) | 按可见状态和操作安排画面、转场与可点击演示 |
 
 ## 界面与交互
